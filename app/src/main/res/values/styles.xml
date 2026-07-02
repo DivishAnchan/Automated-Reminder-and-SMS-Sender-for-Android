@@ -1,22 +1,19 @@
 <resources>
-
-    <!-- Outlined text input with rounded corners matching app style -->
+    <!-- Input fields -->
     <style name="OutlinedInputStyle" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxCornerRadiusTopStart">14dp</item>
-        <item name="boxCornerRadiusTopEnd">14dp</item>
-        <item name="boxCornerRadiusBottomStart">14dp</item>
-        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
         <item name="boxStrokeColor">@color/colorPrimary</item>
-        <item name="boxStrokeWidth">1.5dp</item>
         <item name="hintTextColor">@color/colorPrimary</item>
     </style>
 
-    <!-- Card section header labels -->
+    <!-- Section card header -->
     <style name="SectionLabel">
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/colorPrimary</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.1</item>
+        <item name="android:letterSpacing">0.08</item>
     </style>
-
 </resources>

@@ -1,40 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Root must be MaterialCardView so ReminderAdapter can cast to it -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/reminder_list_row_frame_layout"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="14dp"
+    android:layout_marginBottom="12dp"
     android:foreground="?android:attr/selectableItemBackground"
     android:focusable="true"
     android:clickable="true"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="4dp"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="3dp"
     app:cardBackgroundColor="@color/bgCard">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="18dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp"
         android:gravity="center_vertical">
 
-        <!-- Gradient left accent bar -->
+        <!-- Left accent bar -->
         <View
-            android:layout_width="5dp"
-            android:layout_height="52dp"
-            android:background="@drawable/accent_bar"
-            android:layout_marginEnd="16dp" />
+            android:layout_width="4dp"
+            android:layout_height="48dp"
+            android:background="@color/colorPrimary"
+            android:layout_marginEnd="14dp" />
 
-        <!-- Main content -->
+        <!-- Text content -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <!-- Title -->
             <TextView
                 android:id="@+id/reminder_title_tvw"
                 android:layout_width="match_parent"
@@ -46,20 +49,13 @@
                 android:ellipsize="end"
                 android:text="Reminder Title" />
 
-            <!-- Date · Time row -->
+            <!-- Date and time row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="7dp"
+                android:layout_marginTop="6dp"
                 android:gravity="center_vertical">
-
-                <!-- Calendar icon -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="📅"
-                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/reminder_dof_tvw"
@@ -67,23 +63,14 @@
                     android:layout_height="wrap_content"
                     android:textSize="13sp"
                     android:textColor="@color/mediumEmphasisTextColor"
-                    android:layout_marginStart="4dp"
                     android:text="01/07/2026" />
 
-                <!-- Separator dot -->
                 <View
                     android:layout_width="4dp"
                     android:layout_height="4dp"
                     android:layout_marginStart="8dp"
                     android:layout_marginEnd="8dp"
                     android:background="@color/lowEmphasisTextColor" />
-
-                <!-- Clock icon -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="⏰"
-                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/reminder_tof_tvw"
@@ -92,36 +79,35 @@
                     android:textSize="13sp"
                     android:textColor="@color/colorPrimary"
                     android:textStyle="bold"
-                    android:layout_marginStart="4dp"
                     android:text="09:30" />
 
             </LinearLayout>
 
-            <!-- SMS badge -->
+            <!-- SMS badge — only visible when SMS is scheduled -->
             <TextView
                 android:id="@+id/reminder_sms_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="📱  SMS Scheduled"
+                android:layout_marginTop="6dp"
+                android:text="📱 SMS scheduled"
                 android:textSize="11sp"
                 android:textColor="@color/colorPrimary"
                 android:background="@drawable/badge_bg"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
                 android:visibility="gone" />
 
         </LinearLayout>
 
-        <!-- Chevron -->
+        <!-- Chevron icon -->
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:src="@drawable/ic_action_open"
-            android:alpha="0.35"
-            android:layout_marginStart="10dp"
+            android:alpha="0.4"
+            android:layout_marginStart="8dp"
             android:contentDescription="@null" />
 
     </LinearLayout>

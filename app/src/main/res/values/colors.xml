@@ -1,33 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand gradient colors -->
-    <color name="colorPrimary">#5B4FE8</color>
-    <color name="colorPrimaryDark">#3D33CC</color>
-    <color name="colorPrimaryLight">#EBE9FF</color>
-    <color name="colorAccent">#FF6B8A</color>
-    <color name="gradientStart">#5B4FE8</color>
-    <color name="gradientEnd">#8B5CF6</color>
+    <!-- Brand -->
+    <color name="colorPrimary">#6C63FF</color>
+    <color name="colorPrimaryDark">#4B44CC</color>
+    <color name="colorPrimaryLight">#EEF0FF</color>
+    <color name="colorAccent">#FF6584</color>
 
-    <!-- Backgrounds -->
-    <color name="bgMain">#F0F2FF</color>
+    <!-- Background -->
+    <color name="bgMain">#F4F6FB</color>
     <color name="bgCard">#FFFFFF</color>
+    <color name="bgChip">#F0EEFF</color>
 
     <!-- Text -->
-    <color name="highEmphasisTextColor">#1A1035</color>
+    <color name="highEmphasisTextColor">#1A1A2E</color>
     <color name="mediumEmphasisTextColor">#6B7280</color>
     <color name="lowEmphasisTextColor">#9CA3AF</color>
     <color name="textOnPrimary">#FFFFFF</color>
 
+    <!-- Status -->
+    <color name="colorUpcoming">#6C63FF</color>
+    <color name="colorPast">#9CA3AF</color>
+    <color name="colorSoon">#FF9500</color>
+
     <!-- Misc -->
-    <color name="recyclerViewItemSelectionColor">#335B4FE8</color>
+    <color name="recyclerViewItemSelectionColor">#336C63FF</color>
     <color name="divider">#E5E7EB</color>
+    <color name="cardShadow">#1A000000</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="green">#10B981</color>
+    <color name="green">#34D399</color>
 
-    <!-- Legacy compat -->
-    <color name="colorPrimaryVariant">#3D33CC</color>
-    <color name="colorSecondary">#FF6B8A</color>
+    <!-- Legacy (keep for compat) -->
+    <color name="colorPrimaryVariant">#4B44CC</color>
+    <color name="colorSecondary">#FF6584</color>
     <color name="colorSecondaryVariant">#E05470</color>
     <color name="colorOnPrimary">#FFFFFF</color>
     <color name="colorOnSecondary">#FFFFFF</color>
