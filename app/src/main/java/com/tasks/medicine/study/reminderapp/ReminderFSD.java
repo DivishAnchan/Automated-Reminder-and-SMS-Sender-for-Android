@@ -5,15 +5,9 @@ import android.app.Dialog;
 import android.app.TimePickerDialog;
 import android.content.Context;
 import android.os.Bundle;
-import androidx.annotation.NonNull;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
-import androidx.fragment.app.DialogFragment;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -25,38 +19,41 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.TimePicker;
 
+import androidx.annotation.NonNull;
+import androidx.fragment.app.DialogFragment;
+
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
-/**
- * Created by ERIC on 09/07/2020.
- */
+public class ReminderFSD extends DialogFragment
+        implements DatePickerDialog.OnDateSetListener, TimePickerDialog.OnTimeSetListener {
 
-public class ReminderFSD extends DialogFragment implements DatePickerDialog.OnDateSetListener, TimePickerDialog.OnTimeSetListener {
-    protected LinearLayout nRDL;
-    protected TextView nRDateTvw;
-    protected LinearLayout nRTL;
-    protected TextView nRTimeTvw;
+    // Views
+    protected LinearLayout nRDL, nRTL;
+    protected TextView nRDateTvw, nRTimeTvw;
     protected TextInputEditText nRTitleTIEditT;
     protected TextInputLayout nRTitleTILayout;
+    protected TextInputEditText nRPhoneTIEditT;
+    protected TextInputLayout nRPhoneTILayout;
+    protected TextInputEditText nRMessageTIEditT;
+    protected TextInputLayout nRMessageTILayout;
     protected ImageButton actionBarCloseButton;
     protected TextView titleTvw;
 
-    private int setDay = 0;
-    private int setMonth = 0;
-    private int setYear = 0;
-    private int setHour = 0;
-    private int setMinute = 0;
+    // State
+    private int setDay, setMonth, setYear, setHour, setMinute;
     protected Calendar setCalendar;
-
     protected DatePickerDialog nRDatePDialog;
     protected TimePickerDialog nRTimePDialog;
-
     protected ReminderInterface reminderInterface;
 
+    // Arguments
     protected int reminderId;
     protected String reminderTitle;
     protected String reminderDOF;
@@ -64,280 +61,225 @@ public class ReminderFSD extends DialogFragment implements DatePickerDialog.OnDa
     protected long reminderTIM;
     protected int reminderPosition;
     protected boolean isEditMode;
+    protected String reminderPhone;
+    protected String reminderMessage;
 
-    protected static ReminderFSD newInstance(int reminderId, String reminderTitle, String reminderDOF, String reminderTOF, long reminderTIM, int reminderPosition, boolean isEditMode) {
-        ReminderFSD newReminderFSD = new ReminderFSD();
-        Bundle params = new Bundle();
+    // ── Factory ──────────────────────────────────────────────────────────────
 
-        params.putInt("reminderId", reminderId);
-        params.putString("reminderTitle", reminderTitle);
-        params.putString("reminderDOF", reminderDOF);
-        params.putString("reminderTOF", reminderTOF);
-        params.putLong("reminderTIM", reminderTIM);
-        params.putInt("reminderPosition", reminderPosition);
-        params.putBoolean("isEditMode", isEditMode);
+    protected static ReminderFSD newInstance(int reminderId, String reminderTitle,
+            String reminderDOF, String reminderTOF, long reminderTIM,
+            int reminderPosition, boolean isEditMode,
+            String phone, String message) {
 
-        newReminderFSD.setArguments(params);
-        return newReminderFSD;
+        ReminderFSD f = new ReminderFSD();
+        Bundle args = new Bundle();
+        args.putInt("reminderId", reminderId);
+        args.putString("reminderTitle", reminderTitle != null ? reminderTitle : "");
+        args.putString("reminderDOF",   reminderDOF   != null ? reminderDOF   : "");
+        args.putString("reminderTOF",   reminderTOF   != null ? reminderTOF   : "");
+        args.putLong("reminderTIM",      reminderTIM);
+        args.putInt("reminderPosition",  reminderPosition);
+        args.putBoolean("isEditMode",    isEditMode);
+        args.putString("phone",   phone   != null ? phone   : "");
+        args.putString("message", message != null ? message : "");
+        f.setArguments(args);
+        return f;
     }
+
+    // ── Lifecycle ────────────────────────────────────────────────────────────
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        reminderId = getArguments().getInt("reminderId");
-        reminderTitle = getArguments().getString("reminderTitle");
-        reminderDOF = getArguments().getString("reminderDOF");
-        reminderTOF = getArguments().getString("reminderTOF");
-        reminderTIM = getArguments().getLong("reminderTIM");
-        reminderPosition = getArguments().getInt("reminderPosition");
-        isEditMode = getArguments().getBoolean("isEditMode");
-
+        Bundle a = getArguments();
+        if (a == null) return;
+        reminderId       = a.getInt("reminderId");
+        reminderTitle    = a.getString("reminderTitle", "");
+        reminderDOF      = a.getString("reminderDOF",   "");
+        reminderTOF      = a.getString("reminderTOF",   "");
+        reminderTIM      = a.getLong("reminderTIM");
+        reminderPosition = a.getInt("reminderPosition");
+        isEditMode       = a.getBoolean("isEditMode");
+        reminderPhone    = a.getString("phone",   "");
+        reminderMessage  = a.getString("message", "");
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        final View rootView = inflater.inflate(R.layout.fragment_rfsd, container, false);
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
+                             Bundle savedInstanceState) {
+        final View root = inflater.inflate(R.layout.fragment_rfsd, container, false);
 
-        actionBarCloseButton = rootView.findViewById(R.id.action_bar_close_button);
-        actionBarCloseButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                hideKeyboard(rootView);
-                dismiss();
-            }
+        // Toolbar close button
+        actionBarCloseButton = root.findViewById(R.id.action_bar_close_button);
+        actionBarCloseButton.setOnClickListener(v -> {
+            hideKeyboard(root);
+            dismiss();
         });
 
-        nRDL = rootView.findViewById(R.id.new_reminder_date_layout);
-        nRDateTvw =rootView.findViewById(R.id.nrdl_date_value_tvw);
-        nRTL = rootView.findViewById(R.id.new_reminder_time_layout);
-        nRTimeTvw= rootView.findViewById(R.id.nrtl_time_value_tvw);
+        titleTvw = root.findViewById(R.id.action_bar_title_tvw);
+        titleTvw.setText(isEditMode ? "Edit Reminder" : "New Reminder");
 
-        titleTvw = rootView.findViewById(R.id.action_bar_title_tvw);
+        // Reminder detail inputs
+        nRTitleTILayout  = root.findViewById(R.id.nr_title_til);
+        nRTitleTIEditT   = root.findViewById(R.id.nr_title_tiet);
 
-        if(isEditMode){
-            titleTvw.setText("Edit Reminder");
-        }
+        // SMS inputs
+        nRPhoneTILayout   = root.findViewById(R.id.nr_phone_til);
+        nRPhoneTIEditT    = root.findViewById(R.id.nr_phone_tiet);
+        nRMessageTILayout = root.findViewById(R.id.nr_message_til);
+        nRMessageTIEditT  = root.findViewById(R.id.nr_message_tiet);
 
-        else {
-            titleTvw.setText("New Reminder");
-        }
+        // Date / Time picker rows
+        nRDL      = root.findViewById(R.id.new_reminder_date_layout);
+        nRDateTvw = root.findViewById(R.id.nrdl_date_value_tvw);
+        nRTL      = root.findViewById(R.id.new_reminder_time_layout);
+        nRTimeTvw = root.findViewById(R.id.nrtl_time_value_tvw);
 
-        reminderInterface = (ReminderInterface)getActivity();
+        reminderInterface = (ReminderInterface) getActivity();
 
+        // Show current time as default
         String nowDTS = getDTS(getNowTIM());
-        String nowDS = nowDTS.substring(7,17);
-        String nowTS = nowDTS.substring(0, 5);
-
-        nRDateTvw.setText(nowDS);
-        nRTimeTvw.setText(nowTS);
+        nRDateTvw.setText(nowDTS.substring(7, 17));
+        nRTimeTvw.setText(nowDTS.substring(0, 5));
 
         setCalendar = Calendar.getInstance();
-
-        nRTitleTILayout = rootView.findViewById(R.id.nr_title_til);
-        nRTitleTIEditT = rootView.findViewById(R.id.nr_title_tiet);
-
-        Button actionBarSButton = rootView.findViewById(R.id.action_bar_save_button);
-        actionBarSButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-
-                String nReminderTitle = nRTitleTIEditT.getText().toString();
-                long nReminderTIM = setCalendar.getTimeInMillis();
-                String nReminderDTS = getDTS(nReminderTIM);
-
-                if(!dialogTextIsSpaces(nReminderTitle)){
-
-                    if(!isEditMode){
-                        reminderInterface.addReminder(nReminderTitle,nReminderDTS,nReminderTIM);
-                    }
-                    else {
-                        reminderInterface.updateReminder(nReminderTitle,nReminderDTS,nReminderTIM,reminderId,reminderPosition);
-                    }
-
-                    hideKeyboard(rootView);
-                    dismiss();
-                }
-
-                else {
-                    nRTitleTILayout.setErrorEnabled(true);
-                    nRTitleTILayout.setError(getResources().getString(R.string.teit_error_text));
-
-                    nRTitleTIEditT.addTextChangedListener(new TextWatcher() {
-                        @Override
-                        public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-                        }
-
-                        @Override
-                        public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-
-                            String editTextText = nRTitleTIEditT.getText().toString();
-                            boolean textIsSpaces = dialogTextIsSpaces(editTextText);
-
-                            if(textIsSpaces){
-                                nRTitleTILayout.setErrorEnabled(true);
-                                nRTitleTILayout.setError(getResources().getString(R.string.teit_error_text));
-                            }
-                            else {
-                                nRTitleTILayout.setErrorEnabled(false);
-                            }
-
-                        }
-
-                        @Override
-                        public void afterTextChanged(Editable editable) {
-                        }
-                    });
-                }
-            }
-        });
-
         initializeDateAndTimePickerDialogs();
 
-        nRDL.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                nRDatePDialog.show();
+        nRDL.setOnClickListener(v -> nRDatePDialog.show());
+        nRTL.setOnClickListener(v -> nRTimePDialog.show());
+
+        if (isEditMode) setEditMode();
+
+        // Save button
+        Button saveBtn = root.findViewById(R.id.action_bar_save_button);
+        saveBtn.setOnClickListener(v -> {
+            String title   = nRTitleTIEditT.getText() != null ? nRTitleTIEditT.getText().toString().trim() : "";
+            String phone   = nRPhoneTIEditT.getText()   != null ? nRPhoneTIEditT.getText().toString().trim()   : "";
+            String message = nRMessageTIEditT.getText() != null ? nRMessageTIEditT.getText().toString().trim() : "";
+
+            boolean valid = true;
+
+            if (title.isEmpty()) {
+                nRTitleTILayout.setErrorEnabled(true);
+                nRTitleTILayout.setError(getString(R.string.teit_error_text));
+                valid = false;
+            } else {
+                nRTitleTILayout.setErrorEnabled(false);
             }
+
+            if (!phone.isEmpty() && !isValidPhone(phone)) {
+                nRPhoneTILayout.setErrorEnabled(true);
+                nRPhoneTILayout.setError(getString(R.string.phone_error));
+                valid = false;
+            } else {
+                nRPhoneTILayout.setErrorEnabled(false);
+            }
+
+            if (!valid) return;
+
+            long nReminderTIM = setCalendar.getTimeInMillis();
+            String nReminderDTS = getDTS(nReminderTIM);
+
+            if (!isEditMode) {
+                reminderInterface.addReminder(title, nReminderDTS, nReminderTIM, phone, message);
+            } else {
+                reminderInterface.updateReminder(title, nReminderDTS, nReminderTIM,
+                        reminderId, reminderPosition, phone, message);
+            }
+            hideKeyboard(root);
+            dismiss();
         });
 
-        nRTL.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                nRTimePDialog.show();
+        // Clear title error as user types
+        nRTitleTIEditT.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int st, int c, int a2) {}
+            public void onTextChanged(CharSequence s, int st, int b, int c) {
+                if (s.toString().trim().length() > 0) nRTitleTILayout.setErrorEnabled(false);
             }
+            public void afterTextChanged(Editable e) {}
         });
 
-        if(isEditMode){
-            setEditMode();
-        }
-
-        reminderInterface.hideActionBar();
-
-        return rootView;
+        if (reminderInterface != null) reminderInterface.hideActionBar();
+        return root;
     }
 
-    protected boolean dialogTextIsSpaces(String dialogText){
-        int i = 0;
-        int noOfSpaces = 0;
-        int dialogTextLength = dialogText.length();
+    // ── Helpers ──────────────────────────────────────────────────────────────
 
-        while (i >= 0 && i <= (dialogTextLength-1)){
-            String dialogTextCharacter= String.valueOf(dialogText.charAt(i));
-
-            if(dialogTextCharacter.equals(" ")){
-                noOfSpaces = noOfSpaces+1;
-            }
-
-            ++i;
-        }
-
-        if(dialogTextLength == noOfSpaces){
-            return true;
-        }
-
-        else {
-            return false;
-        }
-
+    private boolean isValidPhone(String phone) {
+        return phone.matches("^\\+?[0-9]{7,15}$");
     }
 
-    private void setEditMode(){
-        nRTitleTIEditT.setText(String.valueOf(reminderTitle));
+    private void setEditMode() {
+        nRTitleTIEditT.setText(reminderTitle);
         nRDateTvw.setText(reminderDOF);
         nRTimeTvw.setText(reminderTOF);
+        if (!reminderPhone.isEmpty())   nRPhoneTIEditT.setText(reminderPhone);
+        if (!reminderMessage.isEmpty()) nRMessageTIEditT.setText(reminderMessage);
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        reminderInterface.showActionBar();
+        if (reminderInterface != null) reminderInterface.showActionBar();
     }
 
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
-        Dialog reminderFSD = super.onCreateDialog(savedInstanceState);
-        reminderFSD.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        return reminderFSD;
+        Dialog d = super.onCreateDialog(savedInstanceState);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        return d;
     }
 
-    private long getNowTIM(){
-        Date nowDate =new Date();
-        long nowTIM = nowDate.getTime();
-        return nowTIM;
+    private long getNowTIM() { return new Date().getTime(); }
+
+    private String getDTS(long millis) {
+        DateFormat df = new SimpleDateFormat("HH:mm  dd/MM/yyyy", Locale.getDefault());
+        return df.format(new Date(millis));
     }
 
-    private String getDTS(long timeInMills){
-        Date date = new Date(timeInMills);
-        DateFormat dateFormat = new SimpleDateFormat("HH:mm  dd/MM/yyyy", Locale.getDefault());
-        return dateFormat.format(date);
-    }
+    private void initializeDateAndTimePickerDialogs() {
+        setCalendar.setTimeInMillis(isEditMode ? reminderTIM : getNowTIM());
 
-    private void initializeDateAndTimePickerDialogs(){
-        if(isEditMode){
-            setCalendar.setTimeInMillis(reminderTIM);
-        }
-        else {
-            setCalendar.setTimeInMillis(getNowTIM());
-        }
+        setYear   = setCalendar.get(Calendar.YEAR);
+        setMonth  = setCalendar.get(Calendar.MONTH);
+        setDay    = setCalendar.get(Calendar.DAY_OF_MONTH);
+        setHour   = setCalendar.get(Calendar.HOUR_OF_DAY);
+        setMinute = setCalendar.get(Calendar.MINUTE);
 
-        int nCYear=setCalendar.get(Calendar.YEAR);
-        int nCMonth= setCalendar.get(Calendar.MONTH);
-        int nCDay=setCalendar.get(Calendar.DAY_OF_MONTH);
-        int nCHour= setCalendar.get(Calendar.HOUR_OF_DAY);
-        int nCMinute = setCalendar.get(Calendar.MINUTE);
-
-        setYear = nCYear;
-        setMonth = nCMonth;
-        setDay = nCDay;
-        setHour = nCHour;
-        setMinute = nCMinute;
-
-        nRDatePDialog=new DatePickerDialog(getContext(), this, nCYear, nCMonth, nCDay);
-        nRTimePDialog=new TimePickerDialog(getContext(), this, nCHour,  nCMinute, true);
-
+        nRDatePDialog = new DatePickerDialog(getContext(), this, setYear, setMonth, setDay);
+        nRTimePDialog = new TimePickerDialog(getContext(), this, setHour, setMinute, true);
         nRDatePDialog.setCanceledOnTouchOutside(true);
         nRTimePDialog.setCanceledOnTouchOutside(true);
-
         nRDatePDialog.setTitle("Set Reminder Date");
         nRTimePDialog.setTitle("Set Reminder Time");
     }
 
-    private void hideKeyboard(View view){
-        InputMethodManager inputMethodManager =(InputMethodManager) getActivity().getSystemService(Context.INPUT_METHOD_SERVICE);
-        inputMethodManager.hideSoftInputFromWindow(view.getWindowToken(), 0);
+    private void hideKeyboard(View view) {
+        InputMethodManager imm = (InputMethodManager)
+                requireActivity().getSystemService(Context.INPUT_METHOD_SERVICE);
+        imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
     }
 
-    private void updateNRDTvw() {
-        setCalendar.set(setYear,setMonth,setDay,setHour,setMinute);
-        String dateTimeString = getDTS(setCalendar.getTimeInMillis());
-        nRDateTvw.setText(dateTimeString.substring(7,17));
+    private void updateDateDisplay() {
+        setCalendar.set(setYear, setMonth, setDay, setHour, setMinute);
+        nRDateTvw.setText(getDTS(setCalendar.getTimeInMillis()).substring(7, 17));
     }
 
-    private void updateNRTTvw() {
-        setCalendar.set(setYear,setMonth,setDay,setHour,setMinute);
-        String dateTimeString = getDTS(setCalendar.getTimeInMillis());
-        nRTimeTvw.setText(dateTimeString.substring(0,5));
-    }
-
-    @Override
-    public void onDateSet(DatePicker datePicker, int i, int i1, int i2) {
-        setYear =i;
-        setMonth = i1;
-        setDay =i2;
-        updateNRDTvw();
+    private void updateTimeDisplay() {
+        setCalendar.set(setYear, setMonth, setDay, setHour, setMinute);
+        nRTimeTvw.setText(getDTS(setCalendar.getTimeInMillis()).substring(0, 5));
     }
 
     @Override
-    public void onTimeSet(TimePicker timePicker, int i, int i1) {
-        setHour =i;
-        setMinute =i1;
-        updateNRTTvw();
+    public void onDateSet(DatePicker dp, int y, int m, int d) {
+        setYear = y; setMonth = m; setDay = d;
+        updateDateDisplay();
     }
 
     @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
+    public void onTimeSet(TimePicker tp, int h, int min) {
+        setHour = h; setMinute = min;
+        updateTimeDisplay();
     }
 }

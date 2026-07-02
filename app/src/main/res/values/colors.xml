@@ -1,18 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
-    <color name="colorAccent">#FF4081</color>
-    <color name="recyclerViewItemSelectionColor">#50FF4081</color>
-    <color name="mediumEmphasisTextColor">#99000000</color>
-    <color name="highEmphasisTextColor">#de000000</color>
-    <color name="black_overlay">#66000000</color>
+    <!-- Brand gradient colors -->
+    <color name="colorPrimary">#5B4FE8</color>
+    <color name="colorPrimaryDark">#3D33CC</color>
+    <color name="colorPrimaryLight">#EBE9FF</color>
+    <color name="colorAccent">#FF6B8A</color>
+    <color name="gradientStart">#5B4FE8</color>
+    <color name="gradientEnd">#8B5CF6</color>
+
+    <!-- Backgrounds -->
+    <color name="bgMain">#F0F2FF</color>
+    <color name="bgCard">#FFFFFF</color>
+
+    <!-- Text -->
+    <color name="highEmphasisTextColor">#1A1035</color>
+    <color name="mediumEmphasisTextColor">#6B7280</color>
+    <color name="lowEmphasisTextColor">#9CA3AF</color>
+    <color name="textOnPrimary">#FFFFFF</color>
+
+    <!-- Misc -->
+    <color name="recyclerViewItemSelectionColor">#335B4FE8</color>
+    <color name="divider">#E5E7EB</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="green">#10B981</color>
+
+    <!-- Legacy compat -->
+    <color name="colorPrimaryVariant">#3D33CC</color>
+    <color name="colorSecondary">#FF6B8A</color>
+    <color name="colorSecondaryVariant">#E05470</color>
+    <color name="colorOnPrimary">#FFFFFF</color>
+    <color name="colorOnSecondary">#FFFFFF</color>
     <color name="purple_200">#FFBB86FC</color>
     <color name="purple_500">#FF6200EE</color>
     <color name="purple_700">#FF3700B3</color>
     <color name="teal_200">#FF03DAC5</color>
     <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
-    <color name="green">#3fc250</color>
+    <color name="black_overlay">#66000000</color>
 </resources>

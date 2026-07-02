@@ -1,51 +1,56 @@
 package com.tasks.medicine.study.reminderapp;
 
 import android.content.Context;
-import android.graphics.drawable.ColorDrawable;
-import androidx.core.content.ContextCompat;
-import androidx.recyclerview.widget.RecyclerView;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.card.MaterialCardView;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class ReminderAdapter extends RecyclerView.Adapter<ReminderAdapter.ReminderViewHolder>{
+public class ReminderAdapter extends RecyclerView.Adapter<ReminderAdapter.ReminderViewHolder> {
 
-    private Context reminderAdapterContext;
-    private List<Reminder> reminderList;
+    private final Context context;
+    private final List<Reminder> reminderList;
     private List<Integer> selectedPositions = new ArrayList<>();
 
-    public ReminderAdapter(Context reminderAdapterContext, List<Reminder> reminderList) {
-        this.reminderAdapterContext = reminderAdapterContext;
+    public ReminderAdapter(Context context, List<Reminder> reminderList) {
+        this.context = context;
         this.reminderList = reminderList;
     }
 
     @Override
     public ReminderViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
-        View itemView = LayoutInflater.from(parent.getContext())
+        View v = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.reminder_list_row, parent, false);
-
-        return new ReminderViewHolder(itemView);
+        return new ReminderViewHolder(v);
     }
 
     @Override
     public void onBindViewHolder(ReminderViewHolder holder, int position) {
+        Reminder r = reminderList.get(position);
 
-        holder.rTitleTextView.setText(reminderList.get(position).getReminderTitle());
-        holder.rTOFTextView.setText(reminderList.get(position).getReminderTOF());
-        holder.rDOFTextView.setText(reminderList.get(position).getReminderDOF());
+        holder.rTitleTextView.setText(r.getReminderTitle());
+        holder.rTOFTextView.setText(r.getReminderTOF());
+        holder.rDOFTextView.setText(r.getReminderDOF());
 
-        if (selectedPositions.contains(position)){
-            holder.reminderListRowFrameLayout.setForeground(new ColorDrawable(ContextCompat.getColor(reminderAdapterContext,R.color.recyclerViewItemSelectionColor)));
+        // Show SMS badge only when both phone and message are present
+        holder.smsBadge.setVisibility(r.hasSms() ? View.VISIBLE : View.GONE);
+
+        // Highlight selected card
+        if (selectedPositions.contains(position)) {
+            holder.cardView.setCardBackgroundColor(
+                    ContextCompat.getColor(context, R.color.colorPrimaryLight));
+        } else {
+            holder.cardView.setCardBackgroundColor(
+                    ContextCompat.getColor(context, R.color.bgCard));
         }
-        else {
-            holder.reminderListRowFrameLayout.setForeground(new ColorDrawable(ContextCompat.getColor(reminderAdapterContext,android.R.color.transparent)));
-        }
-
     }
 
     @Override
@@ -53,39 +58,33 @@ public class ReminderAdapter extends RecyclerView.Adapter<ReminderAdapter.Remind
         return reminderList.size();
     }
 
-    protected class ReminderViewHolder extends RecyclerView.ViewHolder {
-        protected TextView rTitleTextView;
-        protected TextView rTOFTextView;
-        protected TextView rDOFTextView;
-        protected FrameLayout reminderListRowFrameLayout;
-
-        public ReminderViewHolder(View view) {
-            super(view);
-            rTitleTextView = (TextView) view.findViewById(R.id.reminder_title_tvw);
-            rTOFTextView = (TextView) view.findViewById(R.id.reminder_tof_tvw);
-            rDOFTextView = view.findViewById(R.id.reminder_dof_tvw);
-            reminderListRowFrameLayout = view.findViewById(R.id.reminder_list_row_frame_layout);
-        }
-    }
-
-
     public void setSelectedPositions(int previousPosition, List<Integer> selectedPositions) {
         this.selectedPositions = selectedPositions;
-
-        if(previousPosition!=-1){
-            notifyItemChanged(previousPosition);
-        }
-
-        if(this.selectedPositions.size()>0){
-            notifyItemChanged(this.selectedPositions.get(0));
-        }
-
+        if (previousPosition != -1) notifyItemChanged(previousPosition);
+        if (!this.selectedPositions.isEmpty()) notifyItemChanged(this.selectedPositions.get(0));
     }
 
-
-    public Reminder getItem(int position){
+    public Reminder getItem(int position) {
         return reminderList.get(position);
     }
 
+    // ── ViewHolder ────────────────────────────────────────────────────────────
 
+    protected static class ReminderViewHolder extends RecyclerView.ViewHolder {
+        protected final TextView rTitleTextView;
+        protected final TextView rTOFTextView;
+        protected final TextView rDOFTextView;
+        protected final TextView smsBadge;
+        protected final MaterialCardView cardView; // safe: layout root IS MaterialCardView
+
+        public ReminderViewHolder(View view) {
+            super(view);
+            // The root of reminder_list_row.xml is MaterialCardView
+            cardView       = (MaterialCardView) view;
+            rTitleTextView = view.findViewById(R.id.reminder_title_tvw);
+            rTOFTextView   = view.findViewById(R.id.reminder_tof_tvw);
+            rDOFTextView   = view.findViewById(R.id.reminder_dof_tvw);
+            smsBadge       = view.findViewById(R.id.reminder_sms_badge);
+        }
+    }
 }

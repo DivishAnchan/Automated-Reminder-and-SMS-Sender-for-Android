@@ -17,121 +17,122 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-
 public class ReminderDatabaseAdapter {
 
-    private ReminderDatabaseAdapter.DatabaseHelper remindersDatabaseHelper;
-    private static final String DATABASE_NAME = "dba_reminders";
-    private static final int DATABASE_VERSION = 1;
+    private DatabaseHelper remindersDatabaseHelper;
+    private static final String DATABASE_NAME  = "dba_reminders";
+    private static final int    DATABASE_VERSION = 2; // bumped for new columns
     private final Context mCtx;
     private SQLiteDatabase remindersDatabase;
 
-    private static final String TABLE_REMINDER = "tbl_rmd";
+    private static final String TABLE_REMINDER   = "tbl_rmd";
+    private static final String COL_REMINDER_ID      = "rmd_id";
+    private static final String COL_REMINDER_TITLE   = "rmd_ttl";
+    private static final String COL_REMINDER_DTS     = "rmd_dts";
+    private static final String COL_REMINDER_PHONE   = "rmd_phone";
+    private static final String COL_REMINDER_MESSAGE = "rmd_message";
 
-    private static final String COL_REMINDER_ID = "rmd_id";
-    private static final String COL_REMINDER_TITLE = "rmd_ttl";
-    private static final String COL_REMINDER_DTS = "rmd_dts";
-
-    private static final int INDEX_REMINDER_ID  = 0;
-    private static final int INDEX_REMINDER_TITLE = INDEX_REMINDER_ID + 1;
-    private static final int INDEX_REMINDER_DTS = INDEX_REMINDER_ID + 2;
+    private static final int INDEX_REMINDER_ID      = 0;
+    private static final int INDEX_REMINDER_TITLE   = 1;
+    private static final int INDEX_REMINDER_DTS     = 2;
+    private static final int INDEX_REMINDER_PHONE   = 3;
+    private static final int INDEX_REMINDER_MESSAGE = 4;
 
     private static final String CREATE_TABLE_REMINDER =
             "CREATE TABLE if not exists " + TABLE_REMINDER + " ( " +
-                    COL_REMINDER_ID + " INTEGER PRIMARY KEY autoincrement, " +
-                    COL_REMINDER_TITLE + " TEXT, " +
-                    COL_REMINDER_DTS + " TEXT );";
-
+                    COL_REMINDER_ID      + " INTEGER PRIMARY KEY autoincrement, " +
+                    COL_REMINDER_TITLE   + " TEXT, " +
+                    COL_REMINDER_DTS     + " TEXT, " +
+                    COL_REMINDER_PHONE   + " TEXT DEFAULT '', " +
+                    COL_REMINDER_MESSAGE + " TEXT DEFAULT '' );";
 
     protected ReminderDatabaseAdapter(Context mCtx) {
         this.mCtx = mCtx;
     }
 
     protected void open() throws SQLException {
-        remindersDatabaseHelper = new ReminderDatabaseAdapter.DatabaseHelper(mCtx);
+        remindersDatabaseHelper = new DatabaseHelper(mCtx);
         remindersDatabase = remindersDatabaseHelper.getWritableDatabase();
     }
 
-    protected   void updateReminder(int reminderId, String nReminderTitle, String nReminderDTS){
-
-        ContentValues reminderValues = new ContentValues();
-
-        reminderValues.put(COL_REMINDER_TITLE, nReminderTitle);
-        reminderValues.put(COL_REMINDER_DTS, nReminderDTS);
-
-        remindersDatabase.update(TABLE_REMINDER, reminderValues,
+    protected void updateReminder(int reminderId, String nTitle, String nDTS,
+                                  String nPhone, String nMessage) {
+        ContentValues values = new ContentValues();
+        values.put(COL_REMINDER_TITLE,   nTitle);
+        values.put(COL_REMINDER_DTS,     nDTS);
+        values.put(COL_REMINDER_PHONE,   nPhone   == null ? "" : nPhone);
+        values.put(COL_REMINDER_MESSAGE, nMessage == null ? "" : nMessage);
+        remindersDatabase.update(TABLE_REMINDER, values,
                 COL_REMINDER_ID + "=?", new String[]{String.valueOf(reminderId)});
-
     }
 
     protected void deleteReminder(int reminderId) {
-        remindersDatabase.delete(TABLE_REMINDER, COL_REMINDER_ID + "=?", new String[]{String.valueOf(reminderId)});
+        remindersDatabase.delete(TABLE_REMINDER,
+                COL_REMINDER_ID + "=?", new String[]{String.valueOf(reminderId)});
     }
 
-    protected int createReminder(String reminderTitle, String reminderDTS) {
-        ContentValues reminderValues = new ContentValues();
-
-        reminderValues.put(COL_REMINDER_TITLE, reminderTitle);
-        reminderValues.put(COL_REMINDER_DTS, reminderDTS);
-
-        // insert() returns the new row's ID directly — reliable and race-condition free
-        long newReminderId = remindersDatabase.insert(TABLE_REMINDER, null, reminderValues);
-        return (int) newReminderId;
+    protected int createReminder(String title, String dts, String phone, String message) {
+        ContentValues values = new ContentValues();
+        values.put(COL_REMINDER_TITLE,   title);
+        values.put(COL_REMINDER_DTS,     dts);
+        values.put(COL_REMINDER_PHONE,   phone   == null ? "" : phone);
+        values.put(COL_REMINDER_MESSAGE, message == null ? "" : message);
+        long newId = remindersDatabase.insert(TABLE_REMINDER, null, values);
+        return (int) newId;
     }
 
     protected List<Reminder> fetchReminders() {
-        Reminder reminder;
-        List<Reminder> reminderList =new ArrayList<>();
+        List<Reminder> list = new ArrayList<>();
 
-        Cursor reminderTableCursor = remindersDatabase.query(TABLE_REMINDER, new String[]{COL_REMINDER_ID,
-                        COL_REMINDER_TITLE,COL_REMINDER_DTS},
-                null, null, null, null, COL_REMINDER_ID +" DESC",null
-        );
+        Cursor cursor = remindersDatabase.query(
+                TABLE_REMINDER,
+                new String[]{COL_REMINDER_ID, COL_REMINDER_TITLE, COL_REMINDER_DTS,
+                              COL_REMINDER_PHONE, COL_REMINDER_MESSAGE},
+                null, null, null, null, COL_REMINDER_ID + " DESC", null);
 
-        if (reminderTableCursor != null){
-            while (reminderTableCursor.moveToNext()){
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                int    id      = cursor.getInt(INDEX_REMINDER_ID);
+                String title   = cursor.getString(INDEX_REMINDER_TITLE);
+                String dts     = cursor.getString(INDEX_REMINDER_DTS);
+                String phone   = cursor.getString(INDEX_REMINDER_PHONE);
+                String message = cursor.getString(INDEX_REMINDER_MESSAGE);
 
-                int reminderId = reminderTableCursor.getInt(INDEX_REMINDER_ID);
-                String reminderTitle = reminderTableCursor.getString(INDEX_REMINDER_TITLE);
-                String reminderDTS = reminderTableCursor.getString(INDEX_REMINDER_DTS);
+                String dof = dts.substring(7, 17);
+                String tof = dts.substring(0, 5);
+                long   tim = getReminderTIMFromDTS(dts);
 
-                String reminderDOF = reminderDTS.substring(7,17);
-                String reminderTOF = reminderDTS.substring(0,5);
-                long reminderTIM = getReminderTIMFromDTS(reminderDTS);
-
-                reminder= new Reminder(reminderId, reminderTitle, reminderDOF, reminderTOF, reminderTIM);
-
-                reminderList.add(reminder);}
+                list.add(new Reminder(id, title, dof, tof, tim,
+                        phone == null ? "" : phone,
+                        message == null ? "" : message));
+            }
+            cursor.close();
         }
 
-        if(reminderList.size()!=0){
-            ReminderComparator reminderComparator = new ReminderComparator();
-            Collections.sort(reminderList,reminderComparator);
+        if (!list.isEmpty()) {
+            Collections.sort(list, new ReminderComparator());
         }
-
-        return reminderList;
+        return list;
     }
 
-    protected long getReminderTIMFromDTS(String reminderDTS){
-        DateFormat dateFormat = new SimpleDateFormat("HH:mm  dd/MM/yyyy", Locale.getDefault());
+    protected long getReminderTIMFromDTS(String dts) {
+        DateFormat df = new SimpleDateFormat("HH:mm  dd/MM/yyyy", Locale.getDefault());
         Date date = null;
         try {
-            date = dateFormat.parse(reminderDTS);
+            date = df.parse(dts);
         } catch (ParseException e) {
             e.printStackTrace();
         }
-
-        long reminderTIM = 0;
-        if (date != null) {
-            reminderTIM = date.getTime();
-        }
-        return reminderTIM;
+        return date != null ? date.getTime() : 0;
     }
+
+    // ── SQLiteOpenHelper ──────────────────────────────────────────────────────
 
     private static class DatabaseHelper extends SQLiteOpenHelper {
         DatabaseHelper(Context context) {
             super(context, DATABASE_NAME, null, DATABASE_VERSION);
         }
+
         @Override
         public void onCreate(SQLiteDatabase db) {
             db.execSQL(CREATE_TABLE_REMINDER);
@@ -139,24 +140,21 @@ public class ReminderDatabaseAdapter {
 
         @Override
         public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-            db.execSQL("DROP TABLE IF EXISTS " + TABLE_REMINDER);
-            onCreate(db);
+            // v1 → v2: add phone and message columns (non-destructive migration)
+            if (oldVersion < 2) {
+                db.execSQL("ALTER TABLE " + TABLE_REMINDER +
+                        " ADD COLUMN " + COL_REMINDER_PHONE + " TEXT DEFAULT ''");
+                db.execSQL("ALTER TABLE " + TABLE_REMINDER +
+                        " ADD COLUMN " + COL_REMINDER_MESSAGE + " TEXT DEFAULT ''");
+            }
         }
     }
 
+    // ── Comparator ────────────────────────────────────────────────────────────
+
     protected static class ReminderComparator implements Comparator<Reminder> {
-
-        public int compare(Reminder reminderOne, Reminder reminderTwo){
-            if(reminderOne.getReminderTIM()== reminderTwo.getReminderTIM()){
-                return 0;
-            }
-            else if(reminderOne.getReminderTIM() > reminderTwo.getReminderTIM()){
-                return 1;
-            }
-            else {
-                return -1;
-            }
+        public int compare(Reminder a, Reminder b) {
+            return Long.compare(a.getReminderTIM(), b.getReminderTIM());
         }
-
     }
 }

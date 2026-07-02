@@ -26,12 +26,15 @@ public class NotificationReceiver extends BroadcastReceiver {
         Bundle extras = intent.getExtras();
 
         if (extras != null) {
-            String rRTitle = extras.getString("lReminderTitle");
+            String title   = extras.getString("lReminderTitle", "");
+            String phone   = extras.getString("lReminderPhone", "");
+            String message = extras.getString("lReminderMessage", "");
 
-            if (rRTitle != null && rRTitle.length() > 0) {
-                // Dispatch notification via WorkManager (replaces deprecated JobIntentService)
+            if (!title.isEmpty()) {
                 Data inputData = new Data.Builder()
-                        .putString(NotificationService.KEY_REMINDER_TITLE, rRTitle)
+                        .putString(NotificationService.KEY_REMINDER_TITLE,   title)
+                        .putString(NotificationService.KEY_REMINDER_PHONE,   phone)
+                        .putString(NotificationService.KEY_REMINDER_MESSAGE, message)
                         .build();
 
                 OneTimeWorkRequest workRequest = new OneTimeWorkRequest.Builder(NotificationService.class)
@@ -45,85 +48,52 @@ public class NotificationReceiver extends BroadcastReceiver {
         setNextReminderAlarm(context);
     }
 
+    /** Returns index of the next future reminder, or -1 if none. */
     private int getNextReminderAPosition() {
-        int nRAPosition = -1; // -1 means "no future reminder found"
-
-        int i = 0;
-        while (i >= 0 && i <= (reminderList.size() - 1)) {
-            Reminder bReminder = reminderList.get(i);
-            long nowTIM = getNowTIM();
-            long bReminderTIM = bReminder.getReminderTIM();
-
-            if (bReminderTIM > nowTIM) {
-                nRAPosition = i;
-                i = reminderList.size(); // break
-            }
-
-            ++i;
+        long nowTIM = getNowTIM();
+        for (int i = 0; i < reminderList.size(); i++) {
+            if (reminderList.get(i).getReminderTIM() > nowTIM) return i;
         }
-
-        return nRAPosition;
+        return -1;
     }
 
     public void setNextReminderAlarm(Context context) {
         remindersDatabaseAdapter = new ReminderDatabaseAdapter(context);
         remindersDatabaseAdapter.open();
 
-        Runnable initializeReminderListRunnable = new Runnable() {
-            @Override
-            public void run() {
-                reminderList = remindersDatabaseAdapter.fetchReminders();
-            }
-        };
-        Thread initializeReminderListThread = new Thread(initializeReminderListRunnable);
-        initializeReminderListThread.start();
-        try {
-            initializeReminderListThread.join();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        Thread t = new Thread(() -> reminderList = remindersDatabaseAdapter.fetchReminders());
+        t.start();
+        try { t.join(); } catch (InterruptedException e) { e.printStackTrace(); }
 
-        if (reminderList == null || reminderList.size() == 0) {
-            return;
-        }
+        if (reminderList == null || reminderList.isEmpty()) return;
 
-        int nRAPosition = getNextReminderAPosition();
-        if (nRAPosition == -1) {
-            // No future reminders — nothing to schedule
-            return;
-        }
+        int pos = getNextReminderAPosition();
+        if (pos == -1) return;
 
-        Reminder latestReminder = reminderList.get(nRAPosition);
-        long nowTIM = getNowTIM();
-        long lReminderTIM = latestReminder.getReminderTIM();
+        Reminder next = reminderList.get(pos);
+        long lReminderTIM = next.getReminderTIM();
+        if (lReminderTIM < getNowTIM()) return;
 
-        if (lReminderTIM < nowTIM) {
-            return; // reminder is in the past, skip
-        }
+        Intent alarmIntent = new Intent(context, NotificationReceiver.class);
+        alarmIntent.putExtra("lReminderTitle",   next.getReminderTitle());
+        alarmIntent.putExtra("lReminderPhone",   next.getReminderPhone());
+        alarmIntent.putExtra("lReminderMessage", next.getReminderMessage());
 
-        Intent rARIntent = new Intent(context, NotificationReceiver.class);
-        rARIntent.putExtra("lReminderTitle", latestReminder.getReminderTitle());
-
-        // FLAG_IMMUTABLE required on API 31+
         int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
-        }
-        PendingIntent rARPIntent = PendingIntent.getBroadcast(context, 100, rARIntent, pendingFlags);
-        AlarmManager rAAlarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
 
-        if (rAAlarmManager == null) return;
+        PendingIntent pi = PendingIntent.getBroadcast(context, 100, alarmIntent, pendingFlags);
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            rAAlarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, lReminderTIM, rARPIntent);
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, lReminderTIM, pi);
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            rAAlarmManager.setExact(AlarmManager.RTC_WAKEUP, lReminderTIM, rARPIntent);
+            am.setExact(AlarmManager.RTC_WAKEUP, lReminderTIM, pi);
         } else {
-            rAAlarmManager.set(AlarmManager.RTC_WAKEUP, lReminderTIM, rARPIntent);
+            am.set(AlarmManager.RTC_WAKEUP, lReminderTIM, pi);
         }
     }
 
-    protected long getNowTIM() {
-        return new Date().getTime();
-    }
+    protected long getNowTIM() { return new Date().getTime(); }
 }
